@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import type { FormComponent } from '../types/schema'
+import { groupIntoRows } from '../lib/layout'
 import { initialValues, validateForm, type FormValues } from '../lib/validation'
 
 type PreviewFormProps = {
@@ -33,17 +34,12 @@ function FieldBlock({
     return (
       <fieldset className="rounded-box border border-base-300 p-4">
         <legend className="px-1 text-sm font-semibold">{component.label ?? 'Seção'}</legend>
-        <div className="space-y-4">
-          {(component.components ?? []).map((child) => (
-            <FieldBlock
-              key={child.id}
-              component={child}
-              values={values}
-              errors={errors}
-              onChange={onChange}
-            />
-          ))}
-        </div>
+        <PreviewRows
+          components={component.components ?? []}
+          values={values}
+          errors={errors}
+          onChange={onChange}
+        />
       </fieldset>
     )
   }
@@ -173,6 +169,41 @@ function FieldBlock({
   )
 }
 
+function PreviewRows({
+  components,
+  values,
+  errors,
+  onChange,
+}: {
+  components: FormComponent[]
+  values: FormValues
+  errors: Record<string, string>
+  onChange: (key: string, value: string | number | boolean) => void
+}) {
+  return (
+    <div className="space-y-4">
+      {groupIntoRows(components).map((row) => (
+        <div key={row.rowId} className="grid grid-cols-1 gap-4 md:grid-cols-[repeat(16,minmax(0,1fr))]">
+          {row.items.map((item) => (
+            <div
+              key={item.component.id}
+              className="min-w-0"
+              style={{ gridColumn: `span ${item.span} / span ${item.span}` }}
+            >
+              <FieldBlock
+                component={item.component}
+                values={values}
+                errors={errors}
+                onChange={onChange}
+              />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export function PreviewForm({ components }: PreviewFormProps) {
   const defaults = useMemo(() => initialValues(components), [components])
   const [values, setValues] = useState<FormValues>(defaults)
@@ -200,19 +231,16 @@ export function PreviewForm({ components }: PreviewFormProps) {
   }
 
   return (
-    <form className="mx-auto max-w-3xl space-y-4" onSubmit={handleSubmit} onReset={handleReset}>
+    <form className="mx-auto max-w-5xl space-y-4" onSubmit={handleSubmit} onReset={handleReset}>
       {components.length === 0 && (
         <div className="alert">Nenhum campo neste formulário. Volte ao editor para montar a tela.</div>
       )}
-      {components.map((component) => (
-        <FieldBlock
-          key={component.id}
-          component={component}
-          values={values}
-          errors={errors}
-          onChange={handleChange}
-        />
-      ))}
+      <PreviewRows
+        components={components}
+        values={values}
+        errors={errors}
+        onChange={handleChange}
+      />
       {submitted && (
         <div className="alert alert-success">
           <div>

@@ -23,11 +23,13 @@ export const SAMPLES: SampleForm[] = [
           id: 'Text_titulo_aprovacao',
           type: 'text',
           text: '# Aprovação de solicitação\nRevise os dados e registre a decisão do processo.',
+          layout: { row: 'Row_aprov_titulo', columns: null },
         },
         {
           id: 'Group_dados_solicitacao',
           type: 'group',
           label: 'Dados da solicitação',
+          layout: { row: 'Row_aprov_dados', columns: null },
           components: [
             {
               id: 'Field_solicitante',
@@ -35,6 +37,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'solicitante',
               label: 'Solicitante',
               validate: { required: true, minLength: 3 },
+              layout: { row: 'Row_aprov_id', columns: 8 },
             },
             {
               id: 'Field_numero',
@@ -43,6 +46,7 @@ export const SAMPLES: SampleForm[] = [
               label: 'Número da solicitação',
               description: 'Use o padrão SOL-0000.',
               validate: { required: true, pattern: '^SOL-[0-9]{4}$' },
+              layout: { row: 'Row_aprov_id', columns: 8 },
             },
             {
               id: 'Field_valor',
@@ -50,6 +54,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'valor',
               label: 'Valor (R$)',
               validate: { required: true, min: 0 },
+              layout: { row: 'Row_aprov_valor', columns: 8 },
             },
             {
               id: 'Field_data',
@@ -59,6 +64,7 @@ export const SAMPLES: SampleForm[] = [
               label: 'Data da solicitação',
               dateLabel: 'Data da solicitação',
               validate: { required: true },
+              layout: { row: 'Row_aprov_valor', columns: 8 },
             },
           ],
         },
@@ -103,6 +109,7 @@ export const SAMPLES: SampleForm[] = [
           key: 'enviarDecisao',
           label: 'Enviar decisão',
           action: 'submit',
+          layout: { row: 'Row_aprov_acoes', columns: 8 },
         },
         {
           id: 'Button_limpar_decisao',
@@ -110,6 +117,7 @@ export const SAMPLES: SampleForm[] = [
           key: 'limparDecisao',
           label: 'Limpar',
           action: 'reset',
+          layout: { row: 'Row_aprov_acoes', columns: 8 },
         },
       ],
     },
@@ -140,6 +148,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'nome',
               label: 'Nome completo',
               validate: { required: true, minLength: 3 },
+              layout: { row: 'Row_cli_nome', columns: 10 },
             },
             {
               id: 'Field_documento',
@@ -147,6 +156,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'documento',
               label: 'CPF ou CNPJ',
               validate: { required: true },
+              layout: { row: 'Row_cli_nome', columns: 6 },
             },
             {
               id: 'Field_nascimento',
@@ -155,6 +165,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'dataNascimento',
               label: 'Data de nascimento',
               dateLabel: 'Data de nascimento',
+              layout: { row: 'Row_cli_tipo', columns: 8 },
             },
             {
               id: 'Field_tipo',
@@ -166,6 +177,7 @@ export const SAMPLES: SampleForm[] = [
                 { label: 'Pessoa jurídica', value: 'pj' },
               ],
               validate: { required: true },
+              layout: { row: 'Row_cli_tipo', columns: 8 },
             },
           ],
         },
@@ -181,6 +193,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'email',
               label: 'E-mail',
               validate: { required: true, validationType: 'email' },
+              layout: { row: 'Row_cli_contato', columns: 10 },
             },
             {
               id: 'Field_telefone',
@@ -188,6 +201,7 @@ export const SAMPLES: SampleForm[] = [
               key: 'telefone',
               label: 'Telefone',
               validate: { validationType: 'phone' },
+              layout: { row: 'Row_cli_contato', columns: 6 },
             },
             {
               id: 'Field_endereco',

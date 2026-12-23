@@ -1,5 +1,6 @@
-import type { ComponentType, FormComponent, FormSchema, OptionValue } from '../types/schema'
+import type { ComponentType, FormComponent, FormSchema, LayoutConfig, OptionValue } from '../types/schema'
 import { createId, slugify } from './ids'
+import { clampColumns, defaultLayout, ensureLayouts, freshenRow } from './layout'
 
 export const EXPORTER = {
   name: 'gerador-telas-bpms',
@@ -62,11 +63,11 @@ export function createComponent(type: ComponentType, usedKeys: Set<string>): For
   const id = createId(type === 'group' ? 'Group' : type === 'button' ? 'Button' : 'Field')
 
   if (type === 'separator') {
-    return { id, type }
+    return { id, type, layout: defaultLayout() }
   }
 
   if (type === 'text') {
-    return { id, type, text: '## Nova seção\nInstrução para quem preenche o formulário.' }
+    return { id, type, text: '## Nova seção\nInstrução para quem preenche o formulário.', layout: defaultLayout() }
   }
 
   if (type === 'group') {
@@ -75,13 +76,14 @@ export function createComponent(type: ComponentType, usedKeys: Set<string>): For
       type,
       label: 'Nova seção',
       components: [],
+      layout: defaultLayout(),
     }
   }
 
   if (type === 'button') {
     const key = uniqueKey('enviar', usedKeys)
     usedKeys.add(key)
-    return { id, type, key, label: 'Enviar', action: 'submit' }
+    return { id, type, key, label: 'Enviar', action: 'submit', layout: defaultLayout() }
   }
 
   const labels: Record<string, string> = {
@@ -103,6 +105,7 @@ export function createComponent(type: ComponentType, usedKeys: Set<string>): For
     type,
     key,
     label,
+    layout: defaultLayout(),
   }
 
   if (type === 'select' || type === 'radio') {
@@ -143,6 +146,17 @@ function normalizeOptions(raw: unknown): OptionValue[] | undefined {
     .filter((item): item is OptionValue => item !== null)
 }
 
+function normalizeLayout(raw: unknown): LayoutConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const record = raw as Record<string, unknown>
+  const layout: LayoutConfig = {}
+  if (typeof record.row === 'string' || record.row === null) layout.row = record.row
+  if (record.columns === null) layout.columns = null
+  const columns = asNumber(record.columns)
+  if (columns !== undefined) layout.columns = clampColumns(columns)
+  return layout
+}
+
 function normalizeValidate(raw: unknown): FormComponent['validate'] {
   if (!raw || typeof raw !== 'object') return undefined
   const record = raw as Record<string, unknown>
@@ -171,6 +185,8 @@ export function normalizeComponent(raw: unknown, usedKeys: Set<string>): FormCom
   if (!mapped) return null
   const id = asString(record.id) || createId('Field')
   const component: FormComponent = { id, type: mapped }
+  const layout = normalizeLayout(record.layout)
+  if (layout) component.layout = layout
 
   if (mapped === 'group') {
     component.label = asString(record.label) ?? 'Seção'
@@ -268,7 +284,7 @@ export function parseSchema(input: unknown): FormSchema {
     id: asString(record.id) || createId('Form'),
     schemaVersion: asNumber(record.schemaVersion) ?? 12,
     exporter: EXPORTER,
-    components,
+    components: ensureLayouts(components),
   }
 }
 
@@ -286,6 +302,10 @@ function exportComponent(component: FormComponent): Record<string, unknown> {
   const output: Record<string, unknown> = {
     id: component.id,
     type: component.type,
+    layout: {
+      row: component.layout?.row ?? null,
+      columns: component.layout?.columns ?? null,
+    },
   }
 
   if (component.type === 'group') {
@@ -430,7 +450,7 @@ export function moveComponent(
     index -= 1
   }
 
-  return insertComponent(without, targetParentId, index, found.component)
+  return insertComponent(without, targetParentId, index, freshenRow(found.component))
 }
 
 export function findParentId(

@@ -1,9 +1,12 @@
 import type { DragEvent } from 'react'
+import { formatPercent, groupIntoRows, MAX_COLUMNS } from '../lib/layout'
 import type { FormComponent } from '../types/schema'
 
 type DropTarget = {
   parentId: string | null
   index: number
+  joinId?: string
+  joinSide?: 'left' | 'right'
 }
 
 type CanvasProps = {
@@ -68,8 +71,7 @@ function DropSlot({
 
 function CanvasNode({
   component,
-  parentId,
-  index,
+  span,
   selectedId,
   onSelect,
   onDropAt,
@@ -77,8 +79,7 @@ function CanvasNode({
   onDelete,
 }: {
   component: FormComponent
-  parentId: string | null
-  index: number
+  span: number
   selectedId: string | null
   onSelect: (id: string | null) => void
   onDropAt: CanvasProps['onDropAt']
@@ -88,8 +89,7 @@ function CanvasNode({
   const selected = selectedId === component.id
 
   return (
-    <div>
-      <DropSlot parentId={parentId} index={index} onDropAt={onDropAt} />
+    <div className="relative min-w-0" style={{ gridColumn: `span ${span} / span ${span}` }}>
       <article
         draggable
         onDragStart={(event) => {
@@ -100,7 +100,7 @@ function CanvasNode({
           event.stopPropagation()
           onSelect(component.id)
         }}
-        className={`rounded-box border bg-base-100 p-3 shadow-sm ${
+        className={`h-full rounded-box border bg-base-100 p-3 shadow-sm ${
           selected ? 'border-primary ring-2 ring-primary/30' : 'border-base-300'
         }`}
       >
@@ -108,6 +108,9 @@ function CanvasNode({
           <div className="flex min-w-0 items-center gap-2">
             <span className="badge badge-ghost badge-sm">{typeLabel(component.type)}</span>
             {component.key && <span className="truncate text-xs text-base-content/50">{component.key}</span>}
+            <span className="badge badge-outline badge-sm">
+              {span}/{MAX_COLUMNS} · {formatPercent(span)}
+            </span>
           </div>
           <div className="flex flex-wrap gap-1">
             <button type="button" className="btn btn-ghost btn-xs" onClick={() => onMove(component.id, -1)}>
@@ -147,23 +150,14 @@ function CanvasNode({
             {(component.components ?? []).length === 0 && (
               <p className="text-xs text-base-content/50">Solte campos nesta seção.</p>
             )}
-            {(component.components ?? []).map((child, childIndex) => (
-              <CanvasNode
-                key={child.id}
-                component={child}
-                parentId={component.id}
-                index={childIndex}
-                selectedId={selectedId}
-                onSelect={onSelect}
-                onDropAt={onDropAt}
-                onMove={onMove}
-                onDelete={onDelete}
-              />
-            ))}
-            <DropSlot
+            <ComponentRows
+              components={component.components ?? []}
               parentId={component.id}
-              index={component.components?.length ?? 0}
+              selectedId={selectedId}
+              onSelect={onSelect}
               onDropAt={onDropAt}
+              onMove={onMove}
+              onDelete={onDelete}
             />
           </div>
         )}
@@ -201,6 +195,51 @@ function CanvasNode({
   )
 }
 
+function ComponentRows({
+  components,
+  parentId,
+  selectedId,
+  onSelect,
+  onDropAt,
+  onMove,
+  onDelete,
+}: {
+  components: FormComponent[]
+  parentId: string | null
+  selectedId: string | null
+  onSelect: (id: string | null) => void
+  onDropAt: CanvasProps['onDropAt']
+  onMove: CanvasProps['onMove']
+  onDelete: CanvasProps['onDelete']
+}) {
+  const rows = groupIntoRows(components)
+
+  return (
+    <>
+      {rows.map((row) => (
+        <div key={row.rowId}>
+          <DropSlot parentId={parentId} index={row.items[0]?.index ?? 0} onDropAt={onDropAt} />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[repeat(16,minmax(0,1fr))]">
+            {row.items.map((item) => (
+              <CanvasNode
+                key={item.component.id}
+                component={item.component}
+                span={item.span}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                onDropAt={onDropAt}
+                onMove={onMove}
+                onDelete={onDelete}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+      <DropSlot parentId={parentId} index={components.length} onDropAt={onDropAt} />
+    </>
+  )
+}
+
 export function Canvas({
   components,
   selectedId,
@@ -221,29 +260,26 @@ export function Canvas({
     >
       <div className="border-b border-base-300 bg-base-100 px-4 py-3">
         <h2 className="text-sm font-semibold">Canvas</h2>
-        <p className="text-xs text-base-content/60">Monte a tela que o usuário do processo vai preencher.</p>
+        <p className="text-xs text-base-content/60">
+          Cada linha tem 16 colunas. Use as propriedades para colocar campos lado a lado.
+        </p>
       </div>
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="mx-auto min-h-full max-w-3xl rounded-box bg-base-100 p-4 shadow">
+        <div className="mx-auto min-h-full max-w-5xl rounded-box bg-base-100 p-4 shadow">
           {components.length === 0 && (
             <div className="rounded-box border border-dashed border-base-300 p-10 text-center text-sm text-base-content/60">
               Arraste um componente da paleta ou carregue uma tela de exemplo.
             </div>
           )}
-          {components.map((component, index) => (
-            <CanvasNode
-              key={component.id}
-              component={component}
-              parentId={null}
-              index={index}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              onDropAt={onDropAt}
-              onMove={onMove}
-              onDelete={onDelete}
-            />
-          ))}
-          <DropSlot parentId={null} index={components.length} onDropAt={onDropAt} />
+          <ComponentRows
+            components={components}
+            parentId={null}
+            selectedId={selectedId}
+            onSelect={onSelect}
+            onDropAt={onDropAt}
+            onMove={onMove}
+            onDelete={onDelete}
+          />
         </div>
       </div>
     </section>

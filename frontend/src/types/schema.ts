@@ -26,6 +26,11 @@ export type ValidateConfig = {
   validationType?: string
 }
 
+export type LayoutConfig = {
+  row?: string | null
+  columns?: number | null
+}
+
 export type FormComponent = {
   id: string
   type: ComponentType | string
@@ -42,6 +47,7 @@ export type FormComponent = {
   components?: FormComponent[]
   disabled?: boolean
   readonly?: boolean
+  layout?: LayoutConfig
 }
 
 export type FormSchema = {

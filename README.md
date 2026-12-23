@@ -22,4 +22,4 @@ A interface abre em `http://localhost:5173`.
 
 ## Schema
 
-A exportação usa um JSON próximo ao form-js, com `type: "default"` e `components` contendo `type`, `key` e `label`.
+A exportação usa um JSON próximo ao form-js, com `type: "default"` e `components` contendo `type`, `key`, `label` e `layout` (`row` e `columns`). Cada linha usa até 16 colunas.

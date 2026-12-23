@@ -1,9 +1,22 @@
 import { useEffect, useState } from 'react'
+import {
+  formatPercent,
+  MAX_COLUMNS,
+  MIN_COLUMNS,
+  rowUsage,
+  siblingsOnRow,
+} from '../lib/layout'
 import type { FormComponent, OptionValue } from '../types/schema'
 
 type PropertiesPanelProps = {
   component: FormComponent | null
+  siblings: FormComponent[]
+  layoutError: string | null
   onChange: (next: FormComponent) => void
+  onColumnsChange: (columns: number | null) => void
+  onJoinPrevious: () => void
+  onJoinNext: () => void
+  onOwnRow: () => void
 }
 
 const TYPE_LABELS: Record<string, string> = {
@@ -38,7 +51,16 @@ function textToOptions(text: string): OptionValue[] {
     .filter((item) => item.label || item.value)
 }
 
-export function PropertiesPanel({ component, onChange }: PropertiesPanelProps) {
+export function PropertiesPanel({
+  component,
+  siblings,
+  layoutError,
+  onChange,
+  onColumnsChange,
+  onJoinPrevious,
+  onJoinNext,
+  onOwnRow,
+}: PropertiesPanelProps) {
   const [optionsDraft, setOptionsDraft] = useState('')
 
   useEffect(() => {
@@ -72,6 +94,49 @@ export function PropertiesPanel({ component, onChange }: PropertiesPanelProps) {
         <p className="text-xs text-base-content/60">{TYPE_LABELS[component.type] ?? component.type}</p>
       </div>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="rounded-box border border-base-300 p-3">
+          <p className="mb-2 text-sm font-semibold">Layout da linha</p>
+          <p className="mb-2 text-xs text-base-content/60">
+            Grade de {MAX_COLUMNS} colunas. Largura em porcentagem da tela.
+          </p>
+          <label className="fieldset">
+            <span className="fieldset-legend">Colunas</span>
+            <select
+              className="select w-full"
+              value={component.layout?.columns ?? ''}
+              onChange={(event) =>
+                onColumnsChange(event.target.value === '' ? null : Number(event.target.value))
+              }
+            >
+              <option value="">Automática</option>
+              {Array.from({ length: MAX_COLUMNS - MIN_COLUMNS + 1 }, (_, index) => {
+                const columns = index + MIN_COLUMNS
+                return (
+                  <option key={columns} value={columns}>
+                    {columns} / {MAX_COLUMNS} · {formatPercent(columns)}
+                  </option>
+                )
+              })}
+            </select>
+          </label>
+          <p className="mt-2 text-xs text-base-content/60">
+            Esta linha usa {rowUsage(siblingsOnRow(siblings, component.id)).used} de {MAX_COLUMNS} colunas
+            e {siblingsOnRow(siblings, component.id).length} componente(s).
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            <button type="button" className="btn btn-xs" onClick={onJoinPrevious}>
+              Ao lado do anterior
+            </button>
+            <button type="button" className="btn btn-xs" onClick={onJoinNext}>
+              Ao lado do próximo
+            </button>
+            <button type="button" className="btn btn-ghost btn-xs" onClick={onOwnRow}>
+              Linha própria
+            </button>
+          </div>
+          {layoutError && <p className="mt-2 text-sm text-error">{layoutError}</p>}
+        </div>
+
         {component.type === 'text' && (
           <label className="fieldset">
             <span className="fieldset-legend">Conteúdo</span>
