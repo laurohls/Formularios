@@ -1,0 +1,20 @@
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: corporate --default, light, dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+}
+
+.canvas-drop-active {
+  outline: 2px dashed var(--color-primary);
+  outline-offset: -4px;
+}
